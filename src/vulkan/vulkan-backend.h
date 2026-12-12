@@ -155,6 +155,7 @@ namespace nvrhi::vulkan
             bool NV_cooperative_vector = false;
             bool NV_ray_tracing_linear_swept_spheres = false;
             bool EXT_line_rasterization = false;
+            bool KHR_pipeline_executable_properties = false;
 #if NVRHI_WITH_AFTERMATH
             bool NV_device_diagnostic_checkpoints = false;
             bool NV_device_diagnostics_config= false;
@@ -181,6 +182,8 @@ namespace nvrhi::vulkan
         std::unique_ptr<RtxMuResources> rtxMuResources;
 #endif
         vk::DescriptorSetLayout emptyDescriptorSetLayout;
+
+        void dumpPipelineExecutableStatistics(const std::string& pipelineName, vk::Pipeline pipeline) const;
 
         void nameVKObject(const void* handle, const vk::ObjectType objtype,
             const vk::DebugReportObjectTypeEXT objtypeEXT, const char* name) const;

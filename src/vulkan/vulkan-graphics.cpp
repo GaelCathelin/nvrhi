@@ -474,12 +474,18 @@ namespace nvrhi::vulkan
             pipelineInfo.setPTessellationState(&tessellationState);
         }
 
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+            pipelineInfo.setFlags(vk::PipelineCreateFlagBits::eCaptureStatisticsKHR);
+
         res = m_Context.device.createGraphicsPipelines(m_Context.pipelineCache,
                                                      1, &pipelineInfo,
                                                      m_Context.allocationCallbacks,
                                                      &pso->pipeline);
         ASSERT_VK_OK(res); // for debugging
         CHECK_VK_FAIL(res);
+
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+            m_Context.dumpPipelineExecutableStatistics(VS && !VS->desc.debugName.empty() ? VS->desc.debugName : "<unnamed>", pso->pipeline);
 
         return GraphicsPipelineHandle::Create(pso);
     }
@@ -669,7 +675,7 @@ namespace nvrhi::vulkan
         {
             m_CurrentCmdBuf->referencedResources.push_back(state.indirectParams);
         }
-        
+
         if (state.indirectCountBuffer && state.indirectCountBuffer != state.indirectParams)
         {
             m_CurrentCmdBuf->referencedResources.push_back(state.indirectCountBuffer);

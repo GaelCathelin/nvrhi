@@ -55,7 +55,7 @@ namespace nvrhi::vulkan
         return (vk::BuildMicromapFlagBitsEXT)flags;
     }
 
-    static const vk::MicromapUsageEXT* GetAsVkOpacityMicromapUsageCounts(const rt::OpacityMicromapUsageCount* counts) 
+    static const vk::MicromapUsageEXT* GetAsVkOpacityMicromapUsageCounts(const rt::OpacityMicromapUsageCount* counts)
     {
         static_assert(sizeof(rt::OpacityMicromapUsageCount) == sizeof(vk::MicromapUsageEXT));
         static_assert(offsetof(rt::OpacityMicromapUsageCount, count) == offsetof(vk::MicromapUsageEXT, count));
@@ -298,7 +298,7 @@ namespace nvrhi::vulkan
         OpacityMicromap* om = new OpacityMicromap();
         om->desc = desc;
         om->compacted = false;
-        
+
         BufferDesc bufferDesc;
         bufferDesc.canHaveUAVs = true;
         bufferDesc.byteSize = buildSize.micromapSize;
@@ -494,7 +494,7 @@ namespace nvrhi::vulkan
 
         bool fastTrace = (flags & rt::cluster::OperationFlags::FastTrace) != 0;
         bool fastBuild = (flags & rt::cluster::OperationFlags::FastBuild) != 0;
-        
+
         if (fastTrace)
             operationFlags |= vk::BuildAccelerationStructureFlagBitsKHR::ePreferFastTrace;
         if (!fastTrace && fastBuild)
@@ -504,12 +504,12 @@ namespace nvrhi::vulkan
 
         // (flags & rt::cluster::OperationFlags::NoOverlap)
         // is used to populate noMoveOverlap on vk::ClusterAccelerationStructureMoveObjectsInputNV
-        
+
         return operationFlags;
     }
 
     static void populateClusterOperationInputInfo(
-        const rt::cluster::OperationParams& params, 
+        const rt::cluster::OperationParams& params,
         const VulkanContext& context,
         vk::ClusterAccelerationStructureInputInfoNV& inputInfo,
         vk::ClusterAccelerationStructureMoveObjectsInputNV& moveInput,
@@ -752,7 +752,7 @@ namespace nvrhi::vulkan
 
         if (performUpdate)
             buildInfo.setSrcAccelerationStructure(as->accelStruct);
-        
+
 #ifdef NVRHI_WITH_RTXMU
         commitBarriers();
 
@@ -772,7 +772,7 @@ namespace nvrhi::vulkan
 
 
             as->rtxmuId = accelStructsToBuild[0];
-            
+
             as->rtxmuBuffer = m_Context.rtxMemUtil->GetBuffer(as->rtxmuId);
             as->accelStruct = m_Context.rtxMemUtil->GetAccelerationStruct(as->rtxmuId);
             as->accelStructDeviceAddress = m_Context.rtxMemUtil->GetDeviceAddress(as->rtxmuId);
@@ -831,7 +831,7 @@ namespace nvrhi::vulkan
             m_Context.error(ss.str());
             return;
         }
-        
+
         assert(scratchBuffer->deviceAddress);
         buildInfo.setScratchData(scratchBuffer->deviceAddress + scratchOffset);
 
@@ -934,7 +934,7 @@ namespace nvrhi::vulkan
             m_Context.error(ss.str());
             return;
         }
-        
+
         assert(scratchBuffer->deviceAddress);
         buildInfo.setScratchData(scratchBuffer->deviceAddress + scratchOffset);
 
@@ -1031,7 +1031,7 @@ namespace nvrhi::vulkan
         commitBarriers();
 
         uint64_t currentVersion = MakeVersion(m_CurrentCmdBuf->recordingID, m_CommandListParameters.queueType, false);
-        
+
         buildTopLevelAccelStructInternal(as, instanceBuffer->deviceAddress + instanceBufferOffset, numInstances, buildFlags, currentVersion);
 
         if (as->desc.trackLiveness)
@@ -1110,7 +1110,7 @@ namespace nvrhi::vulkan
         commandsInfo.input = inputInfo;
         commandsInfo.scratchData = scratchBuffer ? scratchBuffer->deviceAddress + scratchOffset : 0;
         commandsInfo.dstImplicitData = outAccelerationStructuresBuffer ? outAccelerationStructuresBuffer->deviceAddress + desc.outAccelerationStructuresOffsetInBytes : 0;
-        
+
         // Set up strided device address regions
         if (inOutAddressesBuffer)
         {
@@ -1119,7 +1119,7 @@ namespace nvrhi::vulkan
                 .setStride(inOutAddressesBuffer->getDesc().structStride)
                 .setSize(inOutAddressesBuffer->getDesc().byteSize - desc.inOutAddressesOffsetInBytes);
         }
-        
+
         if (outSizesBuffer)
         {
             commandsInfo.dstSizesArray
@@ -1127,7 +1127,7 @@ namespace nvrhi::vulkan
                 .setStride(outSizesBuffer->getDesc().structStride)
                 .setSize(outSizesBuffer->getDesc().byteSize - desc.outSizesOffsetInBytes);
         }
-        
+
         if (indirectArgsBuffer)
         {
             commandsInfo.srcInfosArray
@@ -1135,7 +1135,7 @@ namespace nvrhi::vulkan
                 .setStride(indirectArgsBuffer->getDesc().structStride)
                 .setSize(indirectArgsBuffer->getDesc().byteSize - desc.inIndirectArgsOffsetInBytes);
         }
-        
+
         commandsInfo.srcInfosCount = indirectArgCountBuffer ? indirectArgCountBuffer->deviceAddress + desc.inIndirectArgCountOffsetInBytes : 0;
 
         // vk::ClusterAccelerationStructureAddressResolutionFlagBitsNV is missing eNone bit
@@ -1467,7 +1467,7 @@ namespace nvrhi::vulkan
     {
         if (!_shader)
             return;
-        
+
         Shader* shader = checked_cast<Shader*>(_shader);
         auto it = shaderStageIndices.find(shader);
         if (it == shaderStageIndices.end())
@@ -1508,7 +1508,7 @@ namespace nvrhi::vulkan
                 return nullptr;
             }
 
-            registerShaderModule(shaderDesc.shader, shaderStageIndices, numShaders, 
+            registerShaderModule(shaderDesc.shader, shaderStageIndices, numShaders,
                 numShadersWithSpecializations, numSpecializationConstants);
         }
 
@@ -1582,7 +1582,7 @@ namespace nvrhi::vulkan
         for (const auto& hitGroupDesc : desc.hitGroups)
         {
             auto shaderGroupCreateInfo = vk::RayTracingShaderGroupCreateInfoKHR()
-                .setType(hitGroupDesc.isProceduralPrimitive 
+                .setType(hitGroupDesc.isProceduralPrimitive
                     ? vk::RayTracingShaderGroupTypeKHR::eProceduralHitGroup
                     : vk::RayTracingShaderGroupTypeKHR::eTrianglesHitGroup)
                 .setGeneralShader(VK_SHADER_UNUSED_KHR)
@@ -1613,7 +1613,7 @@ namespace nvrhi::vulkan
             }
 
             assert(!hitGroupDesc.exportName.empty());
-            
+
             pso->shaderGroups[hitGroupDesc.exportName] = uint32_t(shaderGroups.size());
             shaderGroups.push_back(shaderGroupCreateInfo);
         }
@@ -1636,8 +1636,12 @@ namespace nvrhi::vulkan
             .setPLibraryInfo(&libraryInfo)
             .setPNext(&pipelineFlags2);
 
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+            pipelineInfo.setFlags(vk::PipelineCreateFlagBits::eCaptureStatisticsKHR);
+
         if (m_Context.extensions.NV_cluster_acceleration_structure)
         {
+            pipelineClusters.setPNext(&pipelineFlags2);
             pipelineInfo.setPNext(&pipelineClusters);
         }
 
@@ -1648,12 +1652,18 @@ namespace nvrhi::vulkan
 
         CHECK_VK_FAIL(res)
 
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+        {
+            Shader* shader = checked_cast<Shader*>(desc.shaders[0].shader.Get());
+            m_Context.dumpPipelineExecutableStatistics(!shader->desc.debugName.empty() ? shader->desc.debugName : "<unnamed>", pso->pipeline);
+        }
+
         // Obtain the shader group handles to fill the SBT buffer later
 
         pso->shaderGroupHandles.resize(m_Context.rayTracingPipelineProperties.shaderGroupHandleSize * shaderGroups.size());
 
-        res = m_Context.device.getRayTracingShaderGroupHandlesKHR(pso->pipeline, 0, 
-            uint32_t(shaderGroups.size()), 
+        res = m_Context.device.getRayTracingShaderGroupHandlesKHR(pso->pipeline, 0,
+            uint32_t(shaderGroups.size()),
             pso->shaderGroupHandles.size(), pso->shaderGroupHandles.data());
 
         CHECK_VK_FAIL(res)
@@ -1686,7 +1696,7 @@ namespace nvrhi::vulkan
                 m_Context.error("maxEntries must be nonzero for a cached ShaderTable");
                 return nullptr;
             }
-            
+
             BufferDesc bufferDesc = BufferDesc()
                 .setDebugName(stDesc.debugName)
                 .setByteSize(getShaderTableEntrySize() * stDesc.maxEntries)
@@ -1822,7 +1832,7 @@ namespace nvrhi::vulkan
         callableShaders.clear();
         ++version;
     }
-    
+
     uint32_t ShaderTable::getNumEntries() const
     {
         return 1 + // rayGeneration

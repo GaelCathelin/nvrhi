@@ -30,7 +30,7 @@ namespace nvrhi::vulkan
         vk::Result res;
 
         assert(desc.CS);
-        
+
         ComputePipeline *pso = new ComputePipeline(m_Context);
         pso->desc = desc;
 
@@ -64,12 +64,15 @@ namespace nvrhi::vulkan
         specMapEntries.reserve(numSpecializationConstants);
         specData.reserve(numSpecializationConstants);
 
-        auto shaderStageInfo = makeShaderStageCreateInfo(CS, 
+        auto shaderStageInfo = makeShaderStageCreateInfo(CS,
             specInfos, specMapEntries, specData);
-        
+
         auto pipelineInfo = vk::ComputePipelineCreateInfo()
                                 .setStage(shaderStageInfo)
                                 .setLayout(pso->pipelineLayout);
+
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+            pipelineInfo.setFlags(vk::PipelineCreateFlagBits::eCaptureStatisticsKHR);
 
         res = m_Context.device.createComputePipelines(m_Context.pipelineCache,
                                                     1, &pipelineInfo,
@@ -77,6 +80,9 @@ namespace nvrhi::vulkan
                                                     &pso->pipeline);
 
         CHECK_VK_FAIL(res)
+
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+            m_Context.dumpPipelineExecutableStatistics(CS && !CS->desc.debugName.empty() ? CS->desc.debugName : "<unnamed>", pso->pipeline);
 
         return ComputePipelineHandle::Create(pso);
     }

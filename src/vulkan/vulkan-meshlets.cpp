@@ -232,6 +232,9 @@ namespace nvrhi::vulkan
             .setBasePipelineHandle(nullptr)
             .setBasePipelineIndex(-1);
 
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+            pipelineInfo.setFlags(vk::PipelineCreateFlagBits::eCaptureStatisticsKHR);
+
         res = m_Context.device.createGraphicsPipelines(m_Context.pipelineCache,
                                                      1, &pipelineInfo,
                                                      m_Context.allocationCallbacks,
@@ -239,6 +242,9 @@ namespace nvrhi::vulkan
 
         ASSERT_VK_OK(res); // for debugging
         CHECK_VK_FAIL(res)
+
+        if (m_Context.extensions.KHR_pipeline_executable_properties)
+            m_Context.dumpPipelineExecutableStatistics(MS && !MS->desc.debugName.empty() ? MS->desc.debugName : "<unnamed>", pso->pipeline);
 
         return MeshletPipelineHandle::Create(pso);
     }

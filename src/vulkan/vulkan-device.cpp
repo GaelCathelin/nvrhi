@@ -49,7 +49,7 @@ namespace nvrhi::vulkan
         Device* device = new Device(desc);
         return DeviceHandle::Create(device);
     }
-        
+
     Device::Device(const DeviceDesc& desc)
         : m_Context(desc.instance, desc.physicalDevice, desc.device, reinterpret_cast<vk::AllocationCallbacks*>(desc.allocationCallbacks))
         , m_Allocator(m_Context)
@@ -92,6 +92,7 @@ namespace nvrhi::vulkan
             { VK_NV_COOPERATIVE_VECTOR_EXTENSION_NAME, &m_Context.extensions.NV_cooperative_vector },
             { VK_NV_RAY_TRACING_LINEAR_SWEPT_SPHERES_EXTENSION_NAME, &m_Context.extensions.NV_ray_tracing_linear_swept_spheres },
             { VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME, &m_Context.extensions.EXT_line_rasterization },
+            { VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME, &m_Context.extensions.KHR_pipeline_executable_properties },
 #if NVRHI_WITH_AFTERMATH
             { VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME, &m_Context.extensions.NV_device_diagnostic_checkpoints },
             { VK_NV_DEVICE_DIAGNOSTICS_CONFIG_EXTENSION_NAME, &m_Context.extensions.NV_device_diagnostics_config }
@@ -107,7 +108,7 @@ namespace nvrhi::vulkan
                 *(ext->second) = true;
             }
         }
-        
+
         for(size_t i = 0; i < desc.numDeviceExtensions; i++)
         {
             auto ext = extensionStringMap.find(desc.deviceExtensions[i]);
@@ -131,7 +132,7 @@ namespace nvrhi::vulkan
         vk::PhysicalDeviceClusterAccelerationStructurePropertiesNV nvClusterAccelerationStructureProperties;
         vk::PhysicalDeviceCooperativeVectorPropertiesNV nvCoopVecProperties;
         vk::PhysicalDeviceSubgroupProperties subgroupProperties;
-        
+
         vk::PhysicalDeviceProperties2 deviceProperties2;
 
         // Subgroup properties are provided by core Vulkan 1.1
@@ -440,7 +441,7 @@ namespace nvrhi::vulkan
             // There is no explicit bit in vk::FormatFeatureFlags for index buffers
             result = result | FormatSupport::IndexBuffer;
         }
-        
+
         if (props.bufferFeatures & vk::FormatFeatureFlagBits::eVertexBuffer)
             result = result | FormatSupport::VertexBuffer;
 
@@ -497,7 +498,7 @@ namespace nvrhi::vulkan
         std::vector<vk::CooperativeVectorPropertiesNV> properties(propertyCount);
         if (m_Context.physicalDevice.getCooperativeVectorPropertiesNV(&propertyCount, properties.data()) != vk::Result::eSuccess)
             return result;
-        
+
         result.matMulFormats.reserve(propertyCount);
         for (vk::CooperativeVectorPropertiesNV const& prop : properties)
         {
@@ -564,7 +565,7 @@ namespace nvrhi::vulkan
 
         return CommandListHandle::Create(cmdList);
     }
-    
+
     uint64_t Device::executeCommandLists(ICommandList* const* pCommandLists, size_t numCommandLists, CommandQueue executionQueue)
     {
         Queue& queue = *m_Queues[uint32_t(executionQueue)];
@@ -606,7 +607,7 @@ namespace nvrhi::vulkan
         {
             auto formatProperties = m_Context.physicalDevice.getSparseImageFormatProperties(texture->imageInfo.format, texture->imageInfo.imageType, texture->imageInfo.samples, texture->imageInfo.usage, texture->imageInfo.tiling);
             if (!formatProperties.empty())
-            {   
+            {
                 tileWidth = formatProperties[0].imageGranularity.width;
                 tileHeight = formatProperties[0].imageGranularity.height;
                 tileDepth = formatProperties[0].imageGranularity.depth;
@@ -695,10 +696,10 @@ namespace nvrhi::vulkan
         case HeapType::DeviceLocal:
             memoryPropertyFlags = vk::MemoryPropertyFlagBits::eDeviceLocal;
             break;
-        case HeapType::Upload: 
+        case HeapType::Upload:
             memoryPropertyFlags = vk::MemoryPropertyFlagBits::eHostVisible;
             break;
-        case HeapType::Readback: 
+        case HeapType::Readback:
             memoryPropertyFlags = vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCached;
             break;
         default:
@@ -782,5 +783,66 @@ namespace nvrhi::vulkan
     void VulkanContext::info(const std::string& message) const
     {
         messageCallback->message(MessageSeverity::Info, message.c_str());
+    }
+
+    void VulkanContext::dumpPipelineExecutableStatistics(const std::string& pipelineName, vk::Pipeline pipeline) const
+    {
+        if (!messageCallback || !extensions.KHR_pipeline_executable_properties)
+            return;
+
+        info("Pipeline '" + pipelineName + "':");
+        
+        const vk::PipelineInfoKHR pipelineInfo(pipeline);
+
+        uint32_t executableCount = 0;
+        if (device.getPipelineExecutablePropertiesKHR(&pipelineInfo, &executableCount, nullptr) != vk::Result::eSuccess || executableCount == 0)
+            return;
+
+        std::vector<vk::PipelineExecutablePropertiesKHR> properties(executableCount);
+        if (device.getPipelineExecutablePropertiesKHR(&pipelineInfo, &executableCount, properties.data()) != vk::Result::eSuccess)
+            return;
+
+        for (uint32_t i = 0; i < executableCount; i++)
+        {
+            const vk::PipelineExecutablePropertiesKHR& prop = properties[i];
+            std::string statsString = "  " + std::string(prop.description.data());
+            statsString.resize(17, ' ');
+
+            const vk::PipelineExecutableInfoKHR executableInfo(pipeline, i);
+
+            uint32_t statisticCount = 0;
+            if (device.getPipelineExecutableStatisticsKHR(&executableInfo, &statisticCount, nullptr) != vk::Result::eSuccess || statisticCount == 0)
+                continue;
+
+            std::vector<vk::PipelineExecutableStatisticKHR> statistics(statisticCount);
+            if (device.getPipelineExecutableStatisticsKHR(&executableInfo, &statisticCount, statistics.data()) != vk::Result::eSuccess)
+                continue;
+
+            // for (uint32_t j = 0; j < statisticCount; j++)
+            for (uint32_t j = 0; j < 1; j++)
+            {
+                const vk::PipelineExecutableStatisticKHR& stat = statistics[j];
+                switch (stat.format)
+                {
+                    case vk::PipelineExecutableStatisticFormatKHR::eBool32:
+                        statsString += " - " + std::string(stat.name.data()) + ": " + (stat.value.b32 ? "true" : "false");
+                        break;
+                    case vk::PipelineExecutableStatisticFormatKHR::eInt64:
+                        statsString += " - " + std::string(stat.name.data()) + ": " + std::to_string((long long)stat.value.i64);
+                        break;
+                    case vk::PipelineExecutableStatisticFormatKHR::eUint64:
+                        statsString += " - " + std::string(stat.name.data()) + ": " + std::to_string((unsigned long long)stat.value.u64);
+                        break;
+                    case vk::PipelineExecutableStatisticFormatKHR::eFloat64:
+                        statsString += " - " + std::string(stat.name.data()) + ": " + std::to_string(stat.value.f64);
+                        break;
+                    default:
+                        statsString += " - " + std::string(stat.name.data()) + ": <unknown format " + std::to_string((int)stat.format) + ">";
+                        break;
+                }
+            }
+
+            info(statsString);
+        }
     }
 } // namespace nvrhi::vulkan
